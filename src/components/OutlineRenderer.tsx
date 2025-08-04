@@ -26,6 +26,7 @@ interface TreeProps {
   nextSiblingItem?: OutlineItem;
   onOutlineStateChange: (id: string) => void;
   state: string[];
+  checkOutlineOpenState: (id: string) => boolean;
 }
 
 export default function OutlineRenderer(props: OutlineRendererProps) {
@@ -45,6 +46,14 @@ export default function OutlineRenderer(props: OutlineRendererProps) {
     [onReceiveStateChange],
   );
 
+  const isOutlineItemOpen = useMemo(
+    () => (id: string) => {
+      const index = state.findIndex((it) => it == id);
+      return index != -1;
+    },
+    [state],
+  );
+
   return (
     <ul className="p-3 space-y-1.5 bg-primary/4 flex-1 overflow-y-scroll">
       {items.map((item, index) => {
@@ -59,6 +68,7 @@ export default function OutlineRenderer(props: OutlineRendererProps) {
             onNavigate={onNavigate}
             onOutlineStateChange={prepareOutlineStateData}
             state={state}
+            checkOutlineOpenState={isOutlineItemOpen}
           />
         );
       })}
@@ -67,8 +77,15 @@ export default function OutlineRenderer(props: OutlineRendererProps) {
 }
 
 function Tree(props: TreeProps) {
-  const { item, nextSiblingItem, onNavigate, onOutlineStateChange, state, id } =
-    props;
+  const {
+    item,
+    nextSiblingItem,
+    onNavigate,
+    onOutlineStateChange,
+    state,
+    id,
+    checkOutlineOpenState,
+  } = props;
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: id,
@@ -79,8 +96,8 @@ function Tree(props: TreeProps) {
     },
   });
 
-  const isOpen = useMemo(() => state.findIndex((it) => it == id), [id, state]);
   const commonClasses = "hover:bg-primary/50 cursor-pointer rounded-md";
+  const isOpen = checkOutlineOpenState(id);
 
   const handleCollapseTriggerClick = () => {
     onOutlineStateChange(id);
@@ -113,7 +130,7 @@ function Tree(props: TreeProps) {
         "group/collapsible [&[data-state=open]>li>svg:first-child]:rotate-90",
         isDragging && "bg-primary/50 rounded-md",
       )}
-      defaultOpen={isOpen != -1}
+      defaultOpen={isOpen}
     >
       <li className="flex items-center">
         <CollapsibleTrigger asChild onClick={handleCollapseTriggerClick}>
@@ -140,8 +157,9 @@ function Tree(props: TreeProps) {
                   ? item.items[index + 1]
                   : nextSiblingItem
               }
-              onOutlineStateChange={onOutlineStateChange}
               state={state}
+              onOutlineStateChange={onOutlineStateChange}
+              checkOutlineOpenState={checkOutlineOpenState}
             />
           ))}
         </SidebarMenuSub>
