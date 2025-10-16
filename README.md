@@ -48,3 +48,17 @@ npx serve@latest ./out
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+
+## Test e2e with Playwright
+
+```shell
+npx playwright test
+   # Runs the end-to-end tests.
+
+npx playwright test --ui
+  # Starts the interactive UI mode.
+  
+npx playwright codegen
+  # Auto generate tests with Codegen.
+```

@@ -1,43 +1,83 @@
-import { expect, test } from "@playwright/test";
-import path from "path";
-import * as fs from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import path from "node:path";
 import { pdfUtilityManager } from "@/utils/files.utils";
 
 const URL = "http://localhost:3000";
+const fileName = "sample.pdf";
+const expectedTitle = pdfUtilityManager.cleanFileName(fileName);
+
+async function openFile(page: Page) {
+  const filePath = path.join(__dirname, "fixtures", fileName);
+  await page.locator('input[type="file"]').setInputFiles(filePath);
+
+  // Wait until PDF list becomes visible (file loaded)
+  await expect(page.getByTestId("virtuoso-item-list")).toBeVisible();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto(URL);
+  await openFile(page);
 });
 
-function getFixtureFile(filename: string, type: string) {
-  const filePath = path.join(__dirname, "fixtures", filename);
-  const buffer = fs.readFileSync(filePath);
+test.describe("opening and side effects", () => {
+  test("sets outline toolbar's title properly", async ({ page }) => {
+    const outlinePanel = page.locator("#left");
+    await expect(
+      outlinePanel.locator(`p[title="${expectedTitle}"]`),
+    ).toBeVisible();
+  });
 
-  return {
-    path: filePath, // used for setInputFiles
-    file: new File([buffer], filename, { type }), // metadata access
-  };
-}
+  test("pdf is shown on front page", async ({ page }) => {
+    const backButton = page.locator("#left button");
+    await backButton.click();
 
-test.describe("can open a local pdf file", () => {
-  test("open a pdf file", async ({ page }) => {
-    const fixtureFile = getFixtureFile("sample.pdf", "application/pdf");
+    const pdfHistoryListContainer = page.getByTestId("previous-file-container");
+    const firstItem = pdfHistoryListContainer.locator("div").first();
+    await expect(firstItem.locator("h3")).toHaveText(expectedTitle);
+  });
 
-    // directly find <input type="file">
-    const fileInput = page.locator('input[type="file"]');
+  test("opens to last visited page", async ({ page }) => {
+    const input = page.getByTestId("page-number");
+    const button = page.getByTestId("page-number-button");
+    const backButton = page.locator("#left button");
 
-    // set input files (Playwright will upload from path)
-    await fileInput.setInputFiles(fixtureFile.path);
+    await test.step("Enter and navigate to page 101", async () => {
+      await button.click();
+      await input.fill("101");
+      await input.press("Enter");
+    });
 
-    // wait until loading finishes
-    await expect(page.getByText("Loading your page...")).toHaveCount(0);
+    await test.step("Go back and reload page", async () => {
+      await backButton.click();
+      await page.reload();
+    });
 
-    // validate outline appears
-    const leftDiv = page.locator("#left");
-    const expectedTitle = pdfUtilityManager.cleanFileName(
-      fixtureFile.file.name,
-    );
+    //Open file again
+    await openFile(page);
 
-    await expect(leftDiv.locator(`p[title="${expectedTitle}"]`)).toBeVisible();
+    await expect(button).toHaveText("101");
+  });
+});
+
+test.describe("navigation", () => {
+  test("can navigate from PDFToolbar", async ({ page }) => {
+    const input = page.getByTestId("page-number");
+    const button = page.getByTestId("page-number-button");
+    const list = page.getByTestId("virtuoso-item-list");
+
+    await test.step("Enter and navigate to page 100", async () => {
+      await button.click();
+      await input.fill("100");
+      await input.press("Enter");
+    });
+
+    //PDF page's footer shows the correct page number
+    const pageItem = list.getByText("100");
+    await expect(pageItem).toBeVisible();
+
+    //remove focus from input
+    await pageItem.click();
+
+    await expect(button).toHaveText("100");
   });
 });
