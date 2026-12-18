@@ -5,6 +5,7 @@ import { ApiKeyContext } from "@/utils/ApiKeyContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FileKey2, Save } from "lucide-react";
+import { AI_MODEL_NAME } from "@/utils/constants.utils";
 
 interface ApiKeyPasswordFormPropType {
   onDecryptAction: (formData: FormData) => void;
@@ -118,7 +119,7 @@ function ApiKeyNewForm(props: ApiKeyNewFormPropType) {
       <form className={"flex flex-col gap-2"} action={onSaveAction}>
         <Input
           type={"text"}
-          placeholder={"gemini flash api key"}
+          placeholder={`Only - ${AI_MODEL_NAME} model api key`}
           name={"apiKey"}
           required
         />

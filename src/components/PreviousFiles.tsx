@@ -12,7 +12,10 @@ export default function PreviousFiles(props: PreviousFilesPropsType) {
       <p className={"text-center border-b-1 border-gray-200 mb-4 pb-2"}>
         Previously opened files(Just for history)
       </p>
-      <div className={"flex flex-wrap justify-center gap-8"}>
+      <div
+        className={"flex flex-wrap justify-center gap-8"}
+        data-testid={"previous-file-container"}
+      >
         {prevFiles.map((pFile) => {
           return <PreviousFile key={pFile.fileName} file={pFile} />;
         })}
@@ -37,7 +40,7 @@ function PreviousFile({ file }: { file: LocalStorageFile }) {
         </div>
         <div className={"p-2 space-y-1.5"}>
           <div>
-            <p className={"font-bold line-clamp-2 uppercase"}>{file.title}</p>
+            <h3 className={"font-bold line-clamp-2 uppercase"}>{file.title}</h3>
             <p className={"text-sm line-clamp-1 text-ellipsis"}>
               {file.author}
             </p>

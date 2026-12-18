@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 import { Conditional } from "@/components/ConditionalRenderer";
+import { Button } from "@/components/ui/button";
 
 interface ToolbarProps {
   pageNumber: number;
@@ -45,18 +46,21 @@ export default function PDFToolbar(props: ToolbarProps) {
               ref={inputRef}
               autoFocus={showPageInput}
               type="number"
+              data-testid={"page-number"}
               placeholder={pageNumber.toString()}
               onKeyDown={onEnterClick}
             />
           }
           elseShow={
-            <p
-              className={"cursor-pointer font-medium"}
+            <Button
+              variant={"outline"}
+              size={"sm"}
               onClick={showPageNumberInput}
               title={"Click to change page number"}
+              data-testid={"page-number-button"}
             >
               {pageNumber}
-            </p>
+            </Button>
           }
         />
         <p>of {totalPages}</p>
