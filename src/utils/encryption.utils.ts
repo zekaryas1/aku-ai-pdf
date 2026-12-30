@@ -12,32 +12,33 @@ class EncryptionManager {
     return btoa(String.fromCharCode(...new Uint8Array(buffer)));
   }
 
-  private base64ToArrayBuffer(base64: string): Uint8Array {
+  private base64ToArrayBuffer(base64: string): Uint8Array<ArrayBuffer> {
     const binary = atob(base64);
-    const len = binary.length;
-    const buffer = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      buffer[i] = binary.charCodeAt(i);
+    const bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
     }
-    return buffer;
+
+    return bytes;
   }
 
   private async deriveKeyFromPassword(
     password: string,
-    salt: Uint8Array,
+    salt: Uint8Array
   ): Promise<CryptoKey> {
     const baseKey = await crypto.subtle.importKey(
       "raw",
       this.encoder.encode(password),
       "PBKDF2",
       false,
-      ["deriveKey"],
+      ["deriveKey"]
     );
 
     return crypto.subtle.deriveKey(
       {
         name: "PBKDF2",
-        salt,
+        salt: new Uint8Array(salt),
         iterations: 100_000,
         hash: "SHA-256",
       },
@@ -47,13 +48,13 @@ class EncryptionManager {
         length: 256,
       },
       false,
-      ["encrypt", "decrypt"],
+      ["encrypt", "decrypt"]
     );
   }
 
   public async encryptDataToStorage(
     plaintext: string,
-    password: string,
+    password: string
   ): Promise<{
     ciphertext: string;
     salt: string;
@@ -66,7 +67,7 @@ class EncryptionManager {
     const encrypted = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv },
       key,
-      this.encoder.encode(plaintext),
+      this.encoder.encode(plaintext)
     );
 
     return {
@@ -80,18 +81,23 @@ class EncryptionManager {
     base64Ciphertext: string,
     password: string,
     base64Salt: string,
-    base64Iv: string,
+    base64Iv: string
   ): Promise<string> {
-    const salt = this.base64ToArrayBuffer(base64Salt);
-    const iv = this.base64ToArrayBuffer(base64Iv);
-    const ciphertext = this.base64ToArrayBuffer(base64Ciphertext);
+    const salt = new Uint8Array(this.base64ToArrayBuffer(base64Salt));
+    const iv = new Uint8Array(this.base64ToArrayBuffer(base64Iv));
+    const ciphertext = new Uint8Array(
+      this.base64ToArrayBuffer(base64Ciphertext)
+    );
 
     const key = await this.deriveKeyFromPassword(password, salt);
 
     const decrypted = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv },
+      {
+        name: "AES-GCM",
+        iv,
+      },
       key,
-      ciphertext,
+      ciphertext
     );
 
     return this.decoder.decode(decrypted);
